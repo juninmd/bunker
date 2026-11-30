@@ -24,11 +24,13 @@ function driveMock() {
   return {
     files,
     uploads: [],
+    deleted: [],
     async authorize() {},
     async findFile(name) { return files.has(name) ? { id: name, name } : null; },
     async getFileContent(id) { return files.get(id); },
     async createFile(name, content, mimeType) { this.uploads.push({ name, content, mimeType }); files.set(name, content); return { id: name }; },
-    async updateFile(id, content, mimeType) { this.uploads.push({ name: id, content, mimeType }); files.set(id, content); return { id }; }
+    async updateFile(id, content, mimeType) { this.uploads.push({ name: id, content, mimeType }); files.set(id, content); return { id }; },
+    async deleteFile(id) { this.deleted.push(id); files.delete(id); }
   };
 }
 
@@ -62,12 +64,16 @@ async function testSyncUploadsOnlyCiphertext() {
   await deviceA.unlock(MASTER);
   await deviceA.save([{ id: '1', site: 'bank.com', username: 'me', password: SECRET, updatedAt: new Date().toISOString() }]);
   const drive = driveMock();
+  // A legacy build left a plaintext CSV in Drive; sync must purge it.
+  drive.files.set('passwords.csv', 'url,username,password\nbank.com,me,' + SECRET);
   const syncA = new SyncService(deviceA);
   syncA.driveService = drive;
   await syncA.sync();
 
-  assert.deepStrictEqual(drive.uploads.map(u => u.name), ['vault.enc', 'passwords.csv'], 'the encrypted vault and passwords.csv must be uploaded');
+  assert.deepStrictEqual(drive.uploads.map(u => u.name), ['vault.enc'], 'only the encrypted vault may be uploaded');
   assert.ok(!drive.uploads[0].content.includes(SECRET), 'uploaded file must not contain plaintext');
+  assert.ok(!drive.files.has('passwords.csv'), 'legacy plaintext CSV must be deleted from Drive');
+  assert.deepStrictEqual(drive.deleted, ['passwords.csv']);
 
   resetStorage();
   const deviceB = new VaultService();

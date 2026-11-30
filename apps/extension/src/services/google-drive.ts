@@ -100,4 +100,10 @@ export class GoogleDriveService {
     const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`;
     return (await this.send(url, {}, 'get file content')).text();
   }
+
+  /** Removes a Drive file (used to purge the legacy plaintext passwords.csv). */
+  async deleteFile(fileId: string): Promise<void> {
+    const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`;
+    await this.send(url, { method: 'DELETE' }, 'delete file');
+  }
 }
