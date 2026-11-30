@@ -54,7 +54,6 @@ export class SyncService {
 
     const payload = { schemaVersion: this.VAULT_SCHEMA_VERSION, credentials: mergedVault };
     const encrypted = await sealRemoteVault(payload, vault.key, vault.salt, vault.iterations);
-    const csvContent = await this.generateCSVContent(mergedVault);
 
 
     try { // NOSONAR
@@ -63,11 +62,15 @@ export class SyncService {
       } else {
         await this.driveService.createFile(this.VAULT_FILE, encrypted, 'application/json');
       }
-      const csvFile = await this.driveService.findFile(this.CSV_FILE);
-      if (csvFile) {
-        await this.driveService.updateFile(csvFile.id, csvContent, 'text/csv');
-      } else {
-        await this.driveService.createFile(this.CSV_FILE, csvContent, 'text/csv');
+      // Only the encrypted vault may leave the device. Older builds uploaded a
+      // plaintext passwords.csv; purge it so it stops exposing every credential.
+      const legacyCsv = await this.driveService.findFile(this.CSV_FILE);
+      if (legacyCsv) {
+        try {
+          await this.driveService.deleteFile(legacyCsv.id);
+        } catch (e: any) {
+          console.warn('Could not delete the legacy plaintext passwords.csv from Drive:', e?.message ?? e);
+        }
       }
     } catch (e: any) {
       throw new Error('Failed to sync encrypted vault to Drive: ' + e.message); // NOSONAR
