@@ -5,6 +5,7 @@
     "allowSyntheticDefaultImports": true,
     "jsx": "react-native",
     "lib": ["es2022"],
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    "types": ["node"]
   }
 }
