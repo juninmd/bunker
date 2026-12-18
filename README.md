@@ -19,7 +19,7 @@ A senha mestra nunca sai do dispositivo em texto puro; o cofre (`vault.enc`) é 
 
 </div>
 
-> **Cofre de senhas no seu dispositivo, sincronizado pelo seu Drive.** Para começar: `cd apps/extension && npm ci && npm run build`, depois carregue a pasta `apps/extension` como extensão sem compactação no navegador.
+> **Cofre de senhas no seu dispositivo, sincronizado pelo seu Drive.** Para começar, na raiz: `pnpm install --frozen-lockfile && pnpm --filter ./apps/extension run build`, depois carregue a pasta `apps/extension` como extensão sem compactação no navegador.
 
 ## 💡 Por que o Bunker
 
@@ -39,33 +39,35 @@ Escopo deliberadamente pequeno: **guardar, preencher e gerar senhas, com sincron
 </tr>
 </table>
 
-<sub>Capturas da extensão, geradas pelo <code>npm run e2e</code> (<code>apps/extension/tests/e2e/homologation.mjs</code>).</sub>
+<sub>Capturas da extensão, geradas pelo <code>pnpm --filter ./apps/extension run e2e</code> (<code>apps/extension/tests/e2e/homologation.mjs</code>).</sub>
 
 ## 📦 Instalação
 
 ### Extensão (Chrome e Edge)
 
 ```sh
-cd apps/extension
-npm ci            # dependências pelo package-lock.json
-npm run build     # compila o TypeScript ao lado de src/, onde o manifest aponta
+# na raiz do repositório
+pnpm install --frozen-lockfile
+pnpm --filter ./apps/extension run build   # compila o TypeScript ao lado de src/, onde o manifest aponta
 ```
 
 Em `chrome://extensions` (ou `edge://extensions`), ative o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e escolha `apps/extension`.
 
-Firefox: `npm run build:firefox` (não executado nesta revisão).
+Firefox: `BUNKER_FIREFOX_CLIENT_ID=<client-id> pnpm --filter ./apps/extension run build:firefox` (veja [docs/SETUP.md](docs/SETUP.md) para o cliente OAuth de computador).
 
 ### Desktop (Electron)
 
 ```sh
-cd apps/desktop
-npm ci            # dependências pelo package-lock.json
-npm start         # compila e abre o app (não executado nesta revisão: requer ambiente gráfico)
+pnpm --filter ./apps/desktop run build
+pnpm --filter ./apps/desktop run test    # 4 testes do sync cifrado
+GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com" pnpm --filter ./apps/desktop start
 ```
+
+O desktop importa CSV manualmente e sincroniza com o Drive baixando e decifrando o `vault.enc` (o mesmo envelope cifrado da extensão).
 
 ### Android (APK)
 
-`npm run build:apk` em `apps/mobile` gera `dist/bunkerpass-mobile-1.0.0.apk` (não executado nesta revisão: requer Android SDK).
+`pnpm --filter ./apps/mobile run build:apk` gera `apps/mobile/dist/bunkerpass-mobile-1.0.0.apk` (requer Android SDK).
 
 > [!NOTE]
 > A sincronização com o Google Drive exige um OAuth Client ID próprio. Veja [docs/SETUP.md](docs/SETUP.md) e a seção Configuração.
@@ -79,10 +81,10 @@ bash scripts/bunker.sh
 ```
 
 ```text
-Usage: scripts/bunker.sh {extension|desktop|android} [start|build]
+Usage: scripts/bunker.sh {extension|desktop|mobile} [start|build]
 ```
 
-No primeiro uso, crie a senha mestra (mínimo de 12 caracteres), adicione itens ou importe o CSV em **Ajustes**, e use **Sincronizar Drive** no desktop.
+No primeiro uso, crie a senha mestra (mínimo de 12 caracteres), adicione itens ou importe o CSV em **Ajustes**, e use **Sincronizar Drive** na extensão ou no desktop.
 
 ## ✨ Features
 
@@ -90,7 +92,7 @@ No primeiro uso, crie a senha mestra (mínimo de 12 caracteres), adicione itens 
 - **Unified Documentation**: Centralized docs for all sub-projects.
 - **Automation Scripts**: Comprehensive shell and python scripts for management and verification.
 - **Release Automation**: Integrated with `release-please` para geração automatizada de tags e atualizações do `README.md`.
-- **Sincronização com Google Drive**: apenas o cofre cifrado (`vault.enc`, AES-256-GCM) é enviado ao Drive; nenhuma senha sai do dispositivo em texto puro.
+- **Sincronização com Google Drive**: a extensão envia e o desktop baixa apenas o cofre cifrado (`vault.enc`, AES-256-GCM); nenhuma senha sai do dispositivo em texto puro. O mobile ainda está no fluxo legado (veja Limitações).
 - **GitHub Actions Integration**: Automated generation of releases and tags, keeping the README.md updated via scripts.
 
 ## 🎨 Design
@@ -122,7 +124,7 @@ O DrivePass é um gerenciador de senhas multiplataforma, que sincroniza um cofre
 3. Sincronização entre computadores: `node scripts/setup-drive-oauth.mjs` e [docs/SETUP.md](docs/SETUP.md).
 
 ### ✅ Homologação
-`cd apps/extension && npm run build && npm test && npm run e2e` roda a extensão real no Chromium (criar cofre, importar CSV, 2FA, busca, gerador, saúde do cofre, autofill, salvar login, PIN, bloqueio automático, tema escuro por padrão e tema claro opcional) e grava os prints em [docs/screenshots](docs/screenshots). `npm run e2e:security` ataca a extensão como uma página hostil e um ladrão de disco; o relatório está em [docs/SECURITY.md](docs/SECURITY.md).
+`pnpm --filter ./apps/extension run build && pnpm --filter ./apps/extension run test && pnpm --filter ./apps/extension run e2e` roda a extensão real no Chromium (criar cofre, importar CSV, 2FA, busca, gerador, saúde do cofre, autofill, salvar login, PIN, bloqueio automático, tema escuro por padrão e tema claro opcional) e grava os prints em [docs/screenshots](docs/screenshots). `pnpm --filter ./apps/extension run e2e:security` ataca a extensão como uma página hostil e um ladrão de disco; o relatório está em [docs/SECURITY.md](docs/SECURITY.md).
 - Extensão (Firefox/Chrome)
 - App Desktop (Electron - offline)
 - Android APK (React Native / Expo, Android Autofill Framework, Sincronização Automática com Google Drive)
@@ -148,41 +150,50 @@ flowchart LR
   SS --> ENV["utils/vault-envelope.ts"]
   SS --> GD["services/google-drive.ts"]
   GD --> DRIVE[("Google Drive: vault.enc")]
-  DESK["renderer/sync.ts"] -->|IPC sync-google-drive| MAIN["main.ts"]
+  DESK["renderer/sync.ts"] -->|IPC sync-google-drive| MAIN["drive-sync.ts"]
   MAIN --> DRIVE
 ```
 
 - Cifragem no cliente: o Drive recebe só o `vault.enc`, nunca a senha mestra nem a chave.
-- Sincronização usa o mesmo envelope do cofre (`utils/vault-envelope.ts`) em ambos os sentidos.
+- Extensão e desktop usam o mesmo envelope `bunkerpass.vault.v2`; o desktop valida salt e iterações (600.000–5.000.000) antes de decifrar.
 - A sessão guarda só a chave derivada, em `chrome.storage.session`; ela some ao bloquear ou fechar o navegador.
 
 ## ⚙️ Configuração
 
 | Variável | Propósito | Obrigatória / padrão | Exemplo |
 | --- | --- | --- | --- |
-| `GOOGLE_CLIENT_ID` | OAuth Client ID do Google Drive lido por `apps/desktop/src/main.ts` | opcional; sem ela usa o placeholder `YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com` | `seu-client-id.apps.googleusercontent.com` |
+| `GOOGLE_CLIENT_ID` | OAuth Client ID do Google Drive lido por `apps/desktop/src/drive-sync.ts` | opcional; sem ela usa o placeholder `YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com` | `seu-client-id.apps.googleusercontent.com` |
 | `BUNKER_MANIFEST` | manifest da extensão que `scripts/setup-drive-oauth.mjs` altera | opcional; `apps/extension/manifest.json` | `/caminho/para/manifest.json` |
 | `BUNKER_KEY_PATH` | chave privada da extensão, fora do repositório | opcional; `~/.bunker/extension-key.pem` | `/caminho/para/extension-key.pem` |
+| `BUNKER_FIREFOX_CLIENT_ID` | Client ID do OAuth de computador gravado no build Firefox | opcional; placeholder `YOUR_CLIENT_ID.apps.googleusercontent.com` | `1234567890-xyz.apps.googleusercontent.com` |
+| `BUNKER_FIREFOX_CLIENT_SECRET` | Segredo do cliente de computador, se o Google exigi-lo | opcional; fica embutido no pacote Firefox | `seu-client-secret` |
 
 ## 🧪 Desenvolvimento
 
 ```sh
+# Raiz: instala todos os workspaces pelo pnpm-lock.yaml
+pnpm install --frozen-lockfile
+pnpm run build                               # roda o build de todos os apps que têm script
+pnpm run test                                # roda os testes de todos os apps
+python3 verification/verify_popup_layout.py  # layout do popup (requer Playwright Python)
+
 # Extensão
-cd apps/extension
-npm ci                 # dependências pelo package-lock.json
-npm run build          # compila o TypeScript; os testes importam os .js gerados
-npm test               # testes unitários (node tests/*.mjs); exige o build antes
-npm run e2e            # Chromium real, grava prints em docs/screenshots (requer Chromium)
-npm run e2e:security   # sonda de segurança da extensão (requer Chromium)
+pnpm --filter ./apps/extension run build     # compila o TypeScript; os testes importam os .js gerados
+pnpm --filter ./apps/extension run test      # testes unitários (node tests/*.mjs); exige o build antes
+pnpm --filter ./apps/extension run e2e       # Chromium real, grava prints em docs/screenshots
+pnpm --filter ./apps/extension run e2e:security
 
 # Desktop
-cd ../desktop
-npm ci                 # dependências pelo package-lock.json
-npm run build          # tsc + cópia de assets para dist/
-npm start              # compila e abre o Electron
+pnpm --filter ./apps/desktop run build       # tsc + cópia de assets para dist/
+pnpm --filter ./apps/desktop run test        # testes do sync cifrado
+GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com" pnpm --filter ./apps/desktop start
 
-# Raiz
-node scripts/setup-drive-oauth.mjs --client-id <id>.apps.googleusercontent.com   # fixa o ID da extensão e o client ID no manifest
+# Mobile
+pnpm --filter ./apps/mobile run test         # tsc --noEmit
+pnpm --filter ./apps/mobile run build:apk    # requer Android SDK
+
+# OAuth da extensão
+node scripts/setup-drive-oauth.mjs --client-id <id>.apps.googleusercontent.com
 ```
 
 ## 🤝 Contribuição
@@ -202,9 +213,10 @@ Commits seguem Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), como n
 ## 🚧 Limitações conhecidas
 
 - **Passkeys**: suporte básico, scaffolding e interceptadores WebAuthn presentes; fluxos criptográficos nativos pendentes para a fase 4.
-- **Google Drive**: exige OAuth Client ID próprio. No mobile o ID está fixo como placeholder em `apps/mobile/src/SyncService.ts`.
+- **Google Drive**: exige OAuth Client ID próprio. No mobile o ID está fixo como placeholder em `apps/mobile/src/SyncService.ts` e a sincronização ainda lê o legado `passwords.csv`; a extensão e o desktop usam só `vault.enc`.
+- **Desktop**: a sincronização com o Drive é somente leitura (baixa e decifra `vault.enc`); edição e upload pelo app ainda não existem.
 - **Autofill**: melhorias de Android e iOS ainda em andamento.
-- **Capturas**: só as da extensão são regeneradas pelo `npm run e2e`; as de desktop e mobile não têm script de regeneração.
+- **Capturas**: só as da extensão são regeneradas pelo `pnpm --filter ./apps/extension run e2e`; as de desktop e mobile não têm script de regeneração.
 
 ## 🛠️ Tech Stack
 
@@ -220,18 +232,13 @@ This project follows the **Antigravity** code standards:
 - **150-Line Limit**: Applied to all management scripts in the `scripts/` directory.
 - **Strict Verification**: Every change must pass the `verification/` suite.
 
-## 🔄 Current Progress & Next Steps (CRON Loop)
+## 📌 Status atual
 
-**Progress**:
-- Início da **Fase 3**: Aprimoramentos Contínuos e Refinamentos.
-- Implementação de Otimizações de Sincronização em Segundo Plano no Mobile usando `expo-task-manager` e `expo-background-fetch`. O cofre agora continua sendo atualizado de forma silenciosa.
-- Concluída a "Manutenção de dependências e monitoramento de saúde do código". Atualizações de segurança aplicadas via `npm audit fix --legacy-peer-deps` preservando a compatibilidade da workspace com Expo e QuickCrypto no mobile.
-
-**Known Bugs**:
-- Nenhum bug funcional conhecido. Os testes estão passando em todos os apps integrados.
-
-### Next Tasks (Fase 3 & 4)
-- WebAuthn nativo: Implementar fluxos criptográficos complexos (Phase 4).
+- **Extensão**: cofre AES-256-GCM, PIN em memória, autofill, compartilhamento, passkeys em scaffolding e SaaS Protect; o sync com o Drive usa só `vault.enc`.
+- **Desktop**: Electron com bloqueio, importação manual de CSV e sync somente leitura do `vault.enc`; testes em `apps/desktop/tests/`.
+- **Mobile**: Expo/React Native com gerador, saúde do cofre, painéis e autofill nativo; a sincronização ainda usa o fluxo legado `passwords.csv`.
+- **Dependências**: workspace pnpm (`pnpm-lock.yaml`) com overrides de segurança na raiz e versões atualizadas via Release Please. Não use `npm install` na raiz.
+- **Próximo passo**: [Fase 4 do roadmap](docs/ROADMAP.md), incluindo WebAuthn nativo e a migração do sync mobile para `vault.enc`.
 
 ## ⚖️ Licença
 
