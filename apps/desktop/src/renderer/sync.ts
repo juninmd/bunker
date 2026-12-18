@@ -1,12 +1,12 @@
 namespace Bunker {
-  type Source = 'drive' | 'file';
-
   // O processo principal rejeita com textos em inglês (ou com o prefixo do IPC); aqui viram mensagens em pt-BR.
   const KNOWN_ERRORS: ReadonlyArray<readonly [RegExp, string]> = [
     [/closed/i, 'A janela de login foi fechada antes de concluir.'],
-    [/passwords\.csv not found/i, 'O arquivo passwords.csv não foi encontrado no Google Drive.'],
-    [/download/i, 'Não foi possível baixar o arquivo do Google Drive.'],
-    [/token/i, 'Não foi possível autenticar com o Google.']
+    [/vault\.enc not found/i, 'O arquivo vault.enc não foi encontrado no Google Drive.'],
+    [/unsupported remote vault/i, 'O arquivo vault.enc do Google Drive é inválido ou de uma versão não suportada.'],
+    [/oauth|state mismatch|access_token|token/i, 'Não foi possível autenticar com o Google.'],
+    [/operation|decrypt|password/i, 'Não foi possível abrir o cofre do Drive. Confira a senha mestra.'],
+    [/download|drive search/i, 'Não foi possível baixar o arquivo do Google Drive.']
   ];
 
   function describeError(error: unknown): string {
@@ -22,37 +22,44 @@ namespace Bunker {
     setSyncChip();
   }
 
-  // Troca os itens pelo conteúdo do CSV. Se o arquivo não tiver itens, o cofre atual é mantido.
-  async function applyCsv(text: string, source: Source, envelope?: any): Promise<boolean> {
-    if (!state.key && state.masterPassword) {
-      if (envelope && envelope.salt && envelope.iterations) {
-         state.key = await deriveKey(state.masterPassword, base64ToBytes(envelope.salt), envelope.iterations);
-      } else if (window.electronAPI?.storageGet) {
-         const saltB64 = await window.electronAPI.storageGet('bunkerpass.salt.v1');
-         if (saltB64) {
-            state.key = await deriveKey(state.masterPassword, base64ToBytes(saltB64));
-         }
-      }
-    }
+  // CSV importado manualmente pelo usuário; SENHA/TOTP podem vir cifrados (ENC:) se exportados com essa opção.
+  async function applyCsv(text: string): Promise<boolean> {
     const items = await toItems(parseFullCSV(text), state.key);
     if (items.length === 0) {
-      toast('error', 'Nenhum item encontrado. Confira se o arquivo é o passwords.csv.');
+      toast('error', 'Nenhum item encontrado. Confira se o arquivo é um CSV exportado pelo Bunker ou LastPass.');
       return false;
     }
     state.items = items;
     render(true);
-    const from = source === 'drive' ? 'do Google Drive' : 'do CSV';
-    const verb = source === 'drive' ? 'sincronizado' : 'importado';
-    toast('ok', items.length === 1 ? `1 item ${verb} ${from}.` : `${items.length} itens ${verb}s ${from}.`);
+    toast('ok', items.length === 1 ? '1 item importado do CSV.' : `${items.length} itens importados do CSV.`);
     return true;
   }
 
   export async function importFile(file: File): Promise<void> {
     try {
-      if (await applyCsv(await file.text(), 'file')) markSynced();
+      if (await applyCsv(await file.text())) markSynced();
     } catch {
       toast('error', 'Não foi possível ler o arquivo.');
     }
+  }
+
+  // O Drive recebe só o cofre cifrado vault.enc (formato da extensão); a senha mestra fica neste renderer.
+  async function applyVault(vaultText: string): Promise<boolean> {
+    if (!state.masterPassword) throw new Error('MASTER_PASSWORD_REQUIRED');
+    const envelope = parseRemoteEnvelope(vaultText);
+    const key = await deriveKey(state.masterPassword, envelope.salt, envelope.iterations);
+    const data = await decryptWithKey(envelope.data, key);
+    state.key = key;
+    const credentials = Array.isArray(data) ? data : Array.isArray(data?.credentials) ? data.credentials : [];
+    const items = toItemsFromVault(credentials as Array<Record<string, unknown>>);
+    if (items.length === 0) {
+      toast('error', 'Nenhum item encontrado no cofre do Google Drive.');
+      return false;
+    }
+    state.items = items;
+    render(true);
+    toast('ok', items.length === 1 ? '1 item sincronizado do Google Drive.' : `${items.length} itens sincronizados do Google Drive.`);
+    return true;
   }
 
   // Enquanto sincroniza, os dois botões ficam inativos e o primário mostra o spinner.
@@ -76,10 +83,10 @@ namespace Bunker {
     setSyncChip();
     setBusy(true);
     try {
-      const result: any = await api.syncGoogleDrive();
-      const csvText = result.csvText || result;
-      const envelope = result.envelope;
-      if (await applyCsv(csvText, 'drive', envelope)) markSynced();
+      const result = await api.syncGoogleDrive() as { vaultText?: string } | string;
+      const vaultText = typeof result === 'string' ? result : result?.vaultText;
+      if (!vaultText) throw new Error('vault.enc not found on Google Drive.');
+      if (await applyVault(vaultText)) markSynced();
       else state.sync = 'error';
     } catch (error) {
       state.sync = 'error';

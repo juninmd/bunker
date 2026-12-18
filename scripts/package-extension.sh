@@ -7,9 +7,12 @@ VERSION="${1:-dev}"
 
 mkdir -p "${DIST_DIR}"
 
+# Instala pelo lockfile da workspace para herdar os overrides de segurança da raiz.
+cd "${ROOT_DIR}"
+pnpm install --frozen-lockfile
+pnpm --filter ./apps/extension run build
+
 cd "${ROOT_DIR}/apps/extension"
-npm ci
-npm run build
 zip -r "${DIST_DIR}/bunkerpass-extension-${VERSION}.zip" manifest.json src > /dev/null
 node scripts/build-firefox.mjs > /dev/null
 (cd dist/firefox && zip -r "${DIST_DIR}/bunkerpass-firefox-${VERSION}.zip" . > /dev/null)
