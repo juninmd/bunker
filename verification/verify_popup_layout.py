@@ -59,7 +59,8 @@ def run(playwright):
     check("search field is visible", page.locator("#searchInput").is_visible())
     check("new item button is 44x44", (page.locator("#newItemBtn").bounding_box() or {}).get("width") == 44)
     tabs = page.locator("#tabbar button")
-    check("tab bar has the four sections", tabs.count() == 4, tabs.all_text_contents())
+    labels = [text.strip() for text in tabs.all_text_contents()]
+    check("tab bar has the five sections", labels == ["Cofre", "Gerador", "Saúde", "SaaS", "Ajustes"], labels)
     bar = page.locator("#tabbar").bounding_box()
     check("tab bar is pinned to the bottom edge", bar is not None and abs(bar["y"] + bar["height"] - HEIGHT) <= 1, bar)
     page.screenshot(path="verification/popup_vault_layout.png")

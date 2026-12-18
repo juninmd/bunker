@@ -47,4 +47,40 @@ namespace Bunker {
     const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv } as AesGcmParams, key, cipher.buffer as ArrayBuffer);
     return JSON.parse(new TextDecoder().decode(plaintext));
   }
+
+  export interface RemoteEnvelope {
+    salt: Uint8Array;
+    iterations: number;
+    data: string;
+  }
+
+  const REMOTE_FORMAT = 'bunkerpass.vault.v2';
+  const MAX_KDF_ITERATIONS = 5000000;
+
+  // The Drive file is untrusted: refuse KDF downgrades and costs large enough to hang the app.
+  export function parseRemoteEnvelope(content: string): RemoteEnvelope {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(content);
+    } catch {
+      throw new Error('Unsupported remote vault format');
+    }
+    if (!parsed || typeof parsed !== 'object') throw new Error('Unsupported remote vault format');
+    const raw = parsed as Record<string, unknown>;
+    const salt = raw.salt;
+    const cost = raw.iterations;
+    const data = raw.data;
+    if (raw.format !== REMOTE_FORMAT || typeof salt !== 'string' || typeof data !== 'string' || !data
+      || typeof cost !== 'number' || !Number.isInteger(cost) || cost < VAULT_KDF_ITERATIONS || cost > MAX_KDF_ITERATIONS) {
+      throw new Error('Unsupported remote vault format');
+    }
+    let saltBytes: Uint8Array;
+    try {
+      saltBytes = base64ToBytes(salt);
+    } catch {
+      throw new Error('Unsupported remote vault format');
+    }
+    if (saltBytes.length < 16) throw new Error('Unsupported remote vault format');
+    return { salt: saltBytes, iterations: cost, data };
+  }
 }

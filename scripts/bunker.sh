@@ -18,7 +18,7 @@ case "$APP" in
     if [ "$CMD" = "start" ]; then
       echo "No specific start command for extension. Did you mean build?"
     elif [ "$CMD" = "build" ]; then
-      npm run build
+      pnpm run build
     else
       echo "Unknown command for extension: $CMD"
     fi
@@ -27,9 +27,9 @@ case "$APP" in
     echo "Managing Desktop App..."
     cd "$(dirname "$0")/../apps/desktop" || exit
     if [ "$CMD" = "start" ]; then
-      npm start
+      pnpm start
     elif [ "$CMD" = "build" ]; then
-      npm run build
+      pnpm run build
     else
       echo "Unknown command for desktop: $CMD"
     fi
@@ -38,9 +38,9 @@ case "$APP" in
     echo "Managing Mobile App..."
     cd "$(dirname "$0")/../apps/mobile" || { echo "ERROR: apps/mobile not found" >&2; exit 1; }
     if [ "$CMD" = "start" ]; then
-      npm start
+      pnpm start
     elif [ "$CMD" = "build" ]; then
-      npm run build:apk
+      pnpm run build:apk
     else
       echo "Unknown command for mobile: $CMD"
     fi

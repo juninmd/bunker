@@ -71,6 +71,44 @@ namespace Bunker {
     return items;
   }
 
+  const VAULT_KINDS: Record<string, Kind> = {
+    password: 'password',
+    note: 'note',
+    card: 'card',
+    address: 'address',
+    passkey: 'passkey'
+  };
+
+  // Itens do cofre cifrado (mesmo formato da extensão) viram itens da tela, sem passar por CSV.
+  export function toItemsFromVault(credentials: Array<Record<string, unknown>>): Item[] {
+    const items: Item[] = [];
+    for (const entry of credentials) {
+      if (!entry || entry.deletedAt) continue;
+      const kind = VAULT_KINDS[String(entry.type ?? 'password')];
+      if (!kind) continue;
+      const url = String(entry.site ?? '');
+      const name = String(entry.title || entry.site || '');
+      if (!url && !name) continue;
+      const username = String(entry.username ?? '');
+      const password = String(entry.password ?? '');
+      const notes = String(entry.notes ?? '');
+      const group = String(entry.grouping || DEFAULT_GROUP);
+      items.push({
+        id: String(entry.id ?? `vault-${items.length}`),
+        kind,
+        url,
+        name,
+        username,
+        password,
+        notes,
+        group,
+        title: name || (kind === 'password' ? hostOf(url) : KIND_LABEL[kind]),
+        haystack: fold([url, username, name, group].join('\u0000'))
+      });
+    }
+    return items;
+  }
+
   export function countKinds(items: Item[]): Record<Filter, number> {
     const counts: Record<Filter, number> = { all: items.length, password: 0, note: 0, card: 0, address: 0, passkey: 0, security: 0, saas: 0 };
     for (const item of items) counts[item.kind]++;
