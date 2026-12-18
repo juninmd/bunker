@@ -37,7 +37,8 @@ O BunkerPass utiliza a API do Google Drive para sincronização. Para que a exte
 O Google amarra o Client ID ao ID da extensão, então ele precisa ser o mesmo em todo computador:
 
 ```bash
-cd apps/extension && npm ci && npm run build && cd ../..
+pnpm install --frozen-lockfile
+pnpm --filter ./apps/extension run build
 node scripts/setup-drive-oauth.mjs
 ```
 
@@ -69,8 +70,7 @@ O Firefox usa um build próprio (event page no lugar do service worker, OAuth po
 2. Gere o build com esse ID:
 
 ```bash
-cd apps/extension
-BUNKER_FIREFOX_CLIENT_ID=1234567890-xyz.apps.googleusercontent.com npm run build:firefox
+BUNKER_FIREFOX_CLIENT_ID=1234567890-xyz.apps.googleusercontent.com pnpm --filter ./apps/extension run build:firefox
 ```
 
    Se o Google responder `client_secret is missing`, passe também `BUNKER_FIREFOX_CLIENT_SECRET`. Para clientes de computador o Google não trata esse valor como segredo, mas ele fica no pacote: não reutilize esse cliente em outro app.

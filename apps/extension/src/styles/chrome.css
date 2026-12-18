@@ -13,7 +13,7 @@
 .chip:hover { color: var(--text); border-color: var(--line-2); }
 .chip[aria-pressed="true"] { color: var(--accent-ink); background: var(--btn-primary); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 16px -8px rgb(243 188 78 / .65); }
 
-.tabbar { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px 8px 7px; border-top: 1px solid var(--line); background: var(--bg-2); }
+.tabbar { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 5px 8px 7px; border-top: 1px solid var(--line); background: var(--bg-2); }
 .tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 7px; border: 0; border-radius: var(--radius-m); background: none; color: var(--muted); font: 550 11px/1 var(--font); cursor: pointer; transition: color .15s, background .15s; }
 .tabbar button:hover { color: var(--text); background: var(--glass); }
 .tabbar button .icon { transition: transform .2s var(--ease), filter .2s; }
