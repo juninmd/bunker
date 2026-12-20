@@ -1,0 +1,43 @@
+name: 2FAC Validate
+
+on:
+  pull_request:
+    paths:
+      - 'apps/2fac/**'
+      - '.github/workflows/2fac.yml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+  push:
+    branches: [main, master]
+    paths:
+      - 'apps/2fac/**'
+      - '.github/workflows/2fac.yml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 2fac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter ./apps/2fac exec tsc --noEmit
+      - run: pnpm --filter ./apps/2fac run lint
+      - run: pnpm --filter ./apps/2fac exec jest --ci
+      - run: pnpm --filter ./apps/2fac run test:scripts
+      - run: pnpm --filter ./apps/2fac run build

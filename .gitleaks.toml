@@ -1,3 +1,6 @@
 [allowlist]
-description = "False positive: generic-api-key in apps/extension/src/popup.js"
-paths = ["apps/extension/src/popup.js"]
+description = "False positives: generic-api-key in extension popup.js and UI label in 2FAC LockScreen"
+paths = [
+  "apps/extension/src/popup.js",
+  "apps/2fac/src/renderer/components/LockScreen.tsx",
+]

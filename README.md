@@ -65,6 +65,16 @@ GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com" pnpm --filter ./apps
 
 O desktop importa CSV manualmente e sincroniza com o Drive baixando e decifrando o `vault.enc` (o mesmo envelope cifrado da extensão).
 
+### 2FAC (Electron)
+
+App desktop local de códigos 2FA (TOTP RFC 6238), com cofre cifrado em AES-256-GCM/Argon2id, importação do Authy/Google Authenticator e backup JSON. Vive em `apps/2fac/` e tem README próprio em [apps/2fac/README.md](apps/2fac/README.md).
+
+```sh
+pnpm --filter ./apps/2fac run build
+pnpm --filter ./apps/2fac exec jest --ci
+pnpm --filter ./apps/2fac start
+```
+
 ### Android (APK)
 
 `pnpm --filter ./apps/mobile run build:apk` gera `apps/mobile/dist/bunkerpass-mobile-1.0.0.apk` (requer Android SDK).
@@ -92,6 +102,7 @@ No primeiro uso, crie a senha mestra (mínimo de 12 caracteres), adicione itens 
 - **Unified Documentation**: Centralized docs for all sub-projects.
 - **Automation Scripts**: Comprehensive shell and python scripts for management and verification.
 - **Release Automation**: Integrated with `release-please` para geração automatizada de tags e atualizações do `README.md`.
+- **2FAC local**: app Electron em `apps/2fac/` para códigos TOTP, sem nuvem, com cofre cifrado, importação do Authy/Google Authenticator e backup JSON.
 - **Sincronização com Google Drive**: a extensão envia e o desktop baixa apenas o cofre cifrado (`vault.enc`, AES-256-GCM); nenhuma senha sai do dispositivo em texto puro. O mobile ainda está no fluxo legado (veja Limitações).
 - **GitHub Actions Integration**: Automated generation of releases and tags, keeping the README.md updated via scripts.
 
@@ -188,6 +199,13 @@ pnpm --filter ./apps/desktop run build       # tsc + cópia de assets para dist/
 pnpm --filter ./apps/desktop run test        # testes do sync cifrado
 GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com" pnpm --filter ./apps/desktop start
 
+# 2FAC (Electron)
+pnpm --filter ./apps/2fac run build          # tsc --noEmit + main/preload (esbuild) + renderer (webpack)
+pnpm --filter ./apps/2fac run lint           # ESLint
+pnpm --filter ./apps/2fac exec jest --ci     # 19 suítes, 224 testes
+pnpm --filter ./apps/2fac run test:scripts   # testes do cálculo de versão
+pnpm --filter ./apps/2fac start              # abre o Electron usando dist/
+
 # Mobile
 pnpm --filter ./apps/mobile run test         # tsc --noEmit
 pnpm --filter ./apps/mobile run build:apk    # requer Android SDK
@@ -208,7 +226,7 @@ Commits seguem Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), como n
 | 🛡️ <a href="docs/SECURITY.md">Segurança</a> | homologação da extensão: escopo, data e como repetir |
 | 🎨 <a href="docs/DESIGN.md">Design</a> | linguagem visual "Bunker Midnight" para extensão, desktop e mobile |
 | 🗺️ <a href="docs/ROADMAP.md">Roadmap</a> | plano por fases rumo à paridade com o LastPass |
-| 🖥️ <a href="apps/desktop/README.md">Desktop</a> · 📱 <a href="apps/mobile/README.md">Mobile</a> | README de cada app |
+| 🖥️ <a href="apps/desktop/README.md">Desktop</a> · 🔐 <a href="apps/2fac/README.md">2FAC</a> · 📱 <a href="apps/mobile/README.md">Mobile</a> | README de cada app |
 
 ## 🚧 Limitações conhecidas
 
@@ -236,6 +254,7 @@ This project follows the **Antigravity** code standards:
 
 - **Extensão**: cofre AES-256-GCM, PIN em memória, autofill, compartilhamento, passkeys em scaffolding e SaaS Protect; o sync com o Drive usa só `vault.enc`.
 - **Desktop**: Electron com bloqueio, importação manual de CSV e sync somente leitura do `vault.enc`; testes em `apps/desktop/tests/`.
+- **2FAC**: app Electron/React de códigos TOTP em `apps/2fac/`, com testes Jest, ESLint, build esbuild/webpack e validação própria no workflow `.github/workflows/2fac.yml`.
 - **Mobile**: Expo/React Native com gerador, saúde do cofre, painéis e autofill nativo; a sincronização ainda usa o fluxo legado `passwords.csv`.
 - **Dependências**: workspace pnpm (`pnpm-lock.yaml`) com overrides de segurança na raiz e versões atualizadas via Release Please. Não use `npm install` na raiz.
 - **Próximo passo**: [Fase 4 do roadmap](docs/ROADMAP.md), incluindo WebAuthn nativo e a migração do sync mobile para `vault.enc`.
