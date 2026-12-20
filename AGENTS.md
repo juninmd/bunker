@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Bunker: a password manager monorepo (pnpm workspace) with a browser extension (Chrome, Firefox, Edge), an Electron desktop app and an Expo / React Native mobile app. Vault encryption and secret handling are the highest-risk code: review them first.
+Bunker: a password manager monorepo (pnpm workspace) with a browser extension (Chrome, Firefox, Edge), an Electron desktop app, an Expo / React Native mobile app and the 2FAC Electron TOTP app. Vault encryption and secret handling are the highest-risk code: review them first.
 
 ## Stack
 
-- pnpm workspace (`apps/*`), TypeScript, Electron (desktop), Expo / React Native (mobile), Manifest V3 extension built with `tsc`.
+- pnpm workspace (`apps/*`), TypeScript, Electron (desktop, 2fac), Expo / React Native (mobile), Manifest V3 extension built with `tsc`.
 - Versions and changelogs are managed by Release Please.
 
 ## Commands
@@ -18,6 +18,11 @@ pnpm --filter ./apps/extension run typecheck
 pnpm --filter ./apps/extension run build:firefox        # also: build:edge
 pnpm --filter ./apps/extension run e2e                  # homologation e2e (tests/e2e/homologation.mjs)
 pnpm --filter ./apps/mobile run test                    # tsc --noEmit
+pnpm --filter ./apps/2fac exec tsc --noEmit             # 2FAC typecheck
+pnpm --filter ./apps/2fac run lint                      # 2FAC ESLint
+pnpm --filter ./apps/2fac exec jest --ci                # 2FAC Jest
+pnpm --filter ./apps/2fac run test:scripts              # 2FAC release version tests
+pnpm --filter ./apps/2fac run build                     # 2FAC main/preload + renderer build
 python3 verification/verify_popup_layout.py             # required for every change; run from repo root
 ```
 
@@ -28,6 +33,7 @@ python3 verification/verify_popup_layout.py             # required for every cha
 - `apps/extension/`: MV3 extension. `src/background.ts`, `content*.ts`, `services/` (vault, sync, passkeys, PIN lock, recovery, Google Drive), `ui/`, `utils/` (crypto, TOTP, CSV). Tests in `tests/`.
 - `apps/desktop/`: Electron app (`src/main.ts`, `preload.ts`, `renderer/`).
 - `apps/mobile/`: Expo app (`App.tsx`, `src/` components, `src/core/`, `plugins/` for autofill).
+- `apps/2fac/`: Electron/React TOTP manager (`src/main`, `src/preload`, `src/renderer`, `prototype/`, `docs/`); own README and tests.
 - `verification/`: the popup layout verification suite that every change must pass.
 - `scripts/`: packaging (`package-extension.sh`, `bunker.sh`), README updater, Drive OAuth setup.
 - `docs/`: `SECURITY.md`, `SETUP.md`, `DESIGN.md`, `ROADMAP.md`.
