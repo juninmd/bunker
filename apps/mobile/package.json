@@ -33,6 +33,10 @@
     "xcode": "^4.0.0"
   },
   "private": true,
+  "overrides": {
+    "ws@>=7.0.0 <7.5.14": "^7.5.14",
+    "ws@>=8.0.0 <8.23.0": "^8.23.0"
+  },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
