@@ -1,6 +1,6 @@
 # Homologação de segurança da extensão Bunker
 
-Data: 2026-09-19 (Firefox: 2026-09-27) · Escopo: `apps/extension` (Chrome MV3 e Firefox MV3) · Como repetir: `cd apps/extension && npm test && npm run e2e && npm run e2e:security && npm run e2e:firefox`
+Data: 2026-09-19 (Firefox: 2026-09-27) · Escopo: `apps/extension` (Chrome MV3 e Firefox MV3) · Como repetir: `pnpm --filter ./apps/extension run build`, depois `test`, `e2e`, `e2e:security` e `e2e:firefox`
 
 ## Modelo de ameaça
 
@@ -54,7 +54,7 @@ Data: 2026-09-19 (Firefox: 2026-09-27) · Escopo: `apps/extension` (Chrome MV3 e
 
 ## Firefox (2026-09-27)
 
-Mesmo código, build gerado por `scripts/build-firefox.mjs`. `npm run e2e:firefox` instala o build no Firefox instalado na máquina (156.0.1 nesta rodada) e repete os ataques que dependem do navegador: 12/12.
+Mesmo código, build gerado por `scripts/build-firefox.mjs`. `pnpm run e2e:firefox` instala o build no Firefox instalado na máquina (156.0.1 nesta rodada) e repete os ataques que dependem do navegador: 12/12.
 
 | Diferença | Tratamento | Prova |
 |---|---|---|
