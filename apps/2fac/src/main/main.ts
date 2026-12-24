@@ -19,6 +19,7 @@ import {
     setAppSettings,
     setSessionKey,
     rekeyVault,
+    startNewVault,
 } from './store';
 import { hashPassword, encryptData, getArgonKey, verifyStoredMasterPassword } from './crypto';
 import * as crypto from 'crypto';
@@ -259,6 +260,8 @@ ipcMain.handle('set-2fa-items', (_event, items: TwoFAItem[]) => {
     setTwoFAItems(store, items);
     return true;
 });
+
+ipcMain.handle('start-new-vault', () => startNewVault(store));
 
 ipcMain.handle('export-2fa', async (_event, password: unknown) => {
     if (unlockGuard.isLocked()) {

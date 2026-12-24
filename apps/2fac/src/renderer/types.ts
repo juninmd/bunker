@@ -40,6 +40,7 @@ export interface ElectronAPI {
     lockApp: () => Promise<boolean>;
     hasMasterPassword: () => Promise<boolean>;
     set2FAItems: (items: TwoFAItem[]) => Promise<boolean>;
+    startNewVault: () => Promise<boolean>;
     getSettings: () => Promise<AppSettings>;
     setSettings: (settings: AppSettings) => Promise<boolean>;
     getAppVersion: () => Promise<string>;

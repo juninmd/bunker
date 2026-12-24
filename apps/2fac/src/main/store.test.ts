@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import * as crypto from 'crypto';
 import type Store from 'electron-store';
-import { getSessionKey, getTwoFAItems, removeTwoFAItem, rekeyVault, setSessionKey, setTwoFAItems } from './store';
+import { addTwoFAItem, appendItems, getSessionKey, getTwoFAItems, removeTwoFAItem, rekeyVault, setSessionKey, setTwoFAItems, startNewVault } from './store';
 import type { TwoFAItem } from './types';
 
 // electron-store exige o binário do Electron; os testes usam um store em memória.
@@ -97,5 +97,66 @@ describe('removeTwoFAItem', () => {
         expect(getTwoFAItems(store)).toEqual([item]);
         expect(removeTwoFAItem(store, item.id)).toBe(true);
         expect(getTwoFAItems(store)).toEqual([]);
+    });
+});
+
+describe('vault that the current key cannot open', () => {
+    const other: TwoFAItem = { ...item, id: '2', issuer: 'Google' };
+    beforeEach(() => jest.spyOn(console, 'error').mockImplementation(() => undefined));
+    afterEach(() => {
+        setSessionKey(null);
+        jest.restoreAllMocks();
+    });
+
+    const createUnreadableVault = (): { store: Store; rightKey: Buffer; vault: unknown } => {
+        const store = createFakeStore();
+        const rightKey = key();
+        setSessionKey(Buffer.from(rightKey));
+        setTwoFAItems(store, [item]);
+        setSessionKey(key());
+        return { store, rightKey, vault: store.get('encryptedVault') };
+    };
+
+    it.each([
+        ['adding', (store: Store) => addTwoFAItem(store, other)],
+        ['importing', (store: Store) => appendItems(store, [other])],
+        ['reordering', (store: Store) => setTwoFAItems(store, [other])],
+        ['removing', (store: Store) => removeTwoFAItem(store, item.id)],
+    ])('is never overwritten by %s', (_name, change) => {
+        const { store, rightKey, vault } = createUnreadableVault();
+
+        expect(() => change(store)).toThrow(/cannot be read/);
+
+        expect(store.get('encryptedVault')).toBe(vault);
+        setSessionKey(rightKey);
+        expect(getTwoFAItems(store)).toEqual([item]);
+    });
+
+    it('does not report a locked vault as saved', () => {
+        const { store, vault } = createUnreadableVault();
+        setSessionKey(null);
+
+        expect(() => addTwoFAItem(store, other)).toThrow(/locked/);
+        expect(startNewVault(store)).toBe(false);
+        expect(store.get('encryptedVault')).toBe(vault);
+    });
+
+    it('is set aside, still encrypted, when a new vault starts', () => {
+        const { store, vault } = createUnreadableVault();
+
+        expect(startNewVault(store)).toBe(true);
+        addTwoFAItem(store, other);
+
+        expect(getTwoFAItems(store)).toMatchObject([{ issuer: 'Google' }]);
+        expect(store.get('unreadableVaults')).toMatchObject([{ vault }]);
+    });
+
+    it('refuses to set aside a vault that opens', () => {
+        const store = createFakeStore();
+        setSessionKey(key());
+        setTwoFAItems(store, [item]);
+
+        expect(startNewVault(store)).toBe(false);
+        expect(getTwoFAItems(store)).toEqual([item]);
     });
 });
