@@ -38,3 +38,9 @@ if (typeof window !== 'undefined') global.ResizeObserver = class ResizeObserver 
   unobserve() {}
   disconnect() {}
 };
+
+// jsdom has no modal dialogs yet; the open attribute is what makes their content reachable.
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+    HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+    HTMLDialogElement.prototype.close = function close() { this.open = false; };
+}
