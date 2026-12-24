@@ -31,6 +31,8 @@
   /* Marca: o acento do app manda nos botões e no anel do código */
   --sn-color-accent: var(--primary-color);
   --sn-color-accent-2: var(--primary-hover);
+  /* Fundo da aba ativa: o padrão do Sonido é quase branco e apagava o texto branco por cima. */
+  --sn-color-accent-solid: var(--primary-hover);
   --sn-color-on-accent: #ffffff;
   --sn-gradient: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
   --sn-sig-1: var(--primary-color);

@@ -5,10 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2FAC - Gerenciador de Autenticação de Dois Fatores</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        /* Lowest layer: outside a layer, this reset would beat every margin and padding of the Sonido components. */
+        @layer reset {
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
         }
 
         body {
