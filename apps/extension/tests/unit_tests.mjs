@@ -68,3 +68,5 @@ async function testCrypto() {
         process.exit(1);
     }
 })();
+
+await import('./test_content_fields.mjs');

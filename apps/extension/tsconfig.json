@@ -30,6 +30,7 @@
     "src/background.ts",
     "src/popup.ts",
     "src/content.ts",
+    "src/content-fields.ts",
     "src/content-save.ts",
     "src/content-ui.ts",
     "src/ui/**/*.ts",

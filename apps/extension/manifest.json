@@ -28,6 +28,7 @@
       ],
       "js": [
         "src/content-ui.js",
+        "src/content-fields.js",
         "src/content-save.js",
         "src/content.js"
       ]
