@@ -1,3 +1,4 @@
+import { setAutoLockMinutes } from '../services/auto-lock.js';
 import { visibleItems, type AppContext } from './context.js';
 import { askText, confirmAction, showInfo } from './dialog.js';
 import { exportShare } from './share-actions.js';
@@ -102,6 +103,12 @@ export async function changeMasterPassword(ctx: AppContext) {
   } catch (e: any) {
     ctx.notify(e?.message === 'WEAK_MASTER_PASSWORD' ? `Use pelo menos ${MIN_MASTER_PASSWORD_LENGTH} caracteres.` : 'Senha mestra atual incorreta.', 'error');
   }
+}
+
+export async function chooseAutoLock(ctx: AppContext, minutes: number) {
+  await setAutoLockMinutes(minutes);
+  await chrome.runtime.sendMessage({ type: 'ACTIVITY' }).catch(() => undefined);
+  ctx.notify(`O cofre bloqueia após ${minutes} min sem uso.`);
 }
 
 export async function toggleEncryptCsv(ctx: AppContext) {

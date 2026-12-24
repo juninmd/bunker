@@ -1,9 +1,10 @@
 import type { AppContext } from './context.js';
-import { byId, el } from './dom.js';
+import { button, byId, el } from './dom.js';
 import { icon, type IconName } from './icons.js';
 import { importShare } from './share-actions.js';
 import { openDigitalWill, openPolicies, openFolderShare } from './business-panels.js';
 import * as actions from './settings-actions.js';
+import { AUTOLOCK_OPTIONS, getAutoLockMinutes } from '../services/auto-lock.js';
 import { hasPin } from '../services/pin-lock.js';
 import { hasPasswordless } from '../services/passwordless.js';
 import { hasRecoveryCode } from '../services/recovery-key.js';
@@ -16,6 +17,8 @@ interface Row {
   run: () => void;
   danger?: boolean;
 }
+
+type Content = Row | HTMLElement;
 
 function row(r: Row): HTMLButtonElement {
   const node = el('button', `settings-row${r.danger ? ' danger' : ''}`);
@@ -30,10 +33,33 @@ function row(r: Row): HTMLButtonElement {
   return node;
 }
 
-function section(title: string, rows: Row[]): HTMLElement {
+function autoLockRow(current: number, pick: (minutes: number) => void): HTMLElement {
+  const node = el('div', 'settings-row settings-choice');
+  const tile = el('span', 'settings-ico');
+  tile.append(icon('clock'));
+  const text = el('span', 'settings-text');
+  text.append(el('span', 'settings-label', 'Bloqueio automático'), el('span', 'settings-hint', 'Sem uso, ou quando o computador bloqueia'));
+  const group = el('div', 'segmented');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Bloquear após');
+  AUTOLOCK_OPTIONS.forEach(minutes => {
+    const option = button(`${minutes} min`, '', () => pick(minutes));
+    option.setAttribute('aria-pressed', String(minutes === current));
+    group.append(option);
+  });
+  node.append(tile, text, group);
+  return node;
+}
+
+// The list was rebuilt under the keyboard user; put the focus back on the choice they made.
+function focusAutoLock() {
+  document.querySelector<HTMLElement>('.settings-choice [aria-pressed="true"]')?.focus();
+}
+
+function section(title: string, rows: Content[]): HTMLElement {
   const box = el('section', 'settings-group');
   const card = el('div', 'settings-card');
-  card.append(...rows.map(row));
+  card.append(...rows.map(r => (r instanceof HTMLElement ? r : row(r))));
   box.append(el('h3', '', title), card);
   return box;
 }
@@ -48,7 +74,7 @@ export function initSettingsView(ctx: AppContext) {
   });
 
   const render = async () => {
-    const [pinOn, bioOn, recoveryOn, lastSync, encryptCsv] = await Promise.all([hasPin(), hasPasswordless(), hasRecoveryCode(), actions.lastSyncLabel(), getLocal('bunkerpass.encrypt_csv')]);
+    const [pinOn, bioOn, recoveryOn, lastSync, encryptCsv, lockAfter] = await Promise.all([hasPin(), hasPasswordless(), hasRecoveryCode(), actions.lastSyncLabel(), getLocal('bunkerpass.encrypt_csv'), getAutoLockMinutes()]);
     byId('settingsBody').replaceChildren(file,
       section('Sincronização', [
         { icon: 'cloud', label: 'Sincronizar com o Google Drive', hint: actions.driveConfigured() ? lastSync : 'Precisa configurar o Client ID', run: () => actions.syncNow(ctx) },
@@ -78,7 +104,7 @@ export function initSettingsView(ctx: AppContext) {
         { icon: 'briefcase', label: 'Políticas e sites bloqueados', run: () => openPolicies(ctx) }
       ]),
       section('Sessão', [
-        { icon: 'clock', label: 'Bloqueio automático', hint: 'Após 15 min sem uso e quando o computador bloqueia', run: () => ctx.notify('O bloqueio automático está sempre ativo.') },
+        autoLockRow(lockAfter, minutes => actions.chooseAutoLock(ctx, minutes).then(render).then(focusAutoLock)),
         { icon: 'lock', label: 'Bloquear agora', run: () => ctx.lockNow('Cofre bloqueado.'), danger: true }
       ])
     );
