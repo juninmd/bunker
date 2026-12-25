@@ -80,9 +80,15 @@ export class CredentialService {
       if (!iterations) return { error: 'NO_VAULT' };
       if (onActivity) onActivity();
       const now = new Date().toISOString();
-      const existing = credentials.find((i: any) => (!i.type || i.type === 'password') && sameHost(i.site, domain) && i.username === data.username);
+      const matches = credentials.filter((i: any) => (!i.type || i.type === 'password') && sameHost(i.site, domain) && i.username === data.username);
+      // A deleted copy only comes back when there is no live one to update.
+      const existing = matches.find(isLivePassword) ?? matches[0];
 
       if (existing) {
+        if (existing.password && existing.password !== data.password) {
+          // The site may still refuse what was typed, so the password that worked stays in the item history.
+          existing.history = [...(existing.history || []), { password: existing.password, timestamp: existing.updatedAt || now }];
+        }
         existing.password = data.password;
         existing.updatedAt = now;
         delete existing.deletedAt;
