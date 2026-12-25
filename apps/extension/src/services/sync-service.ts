@@ -2,6 +2,7 @@ import { GoogleDriveService } from './google-drive.js';
 import { generateCSV, parseCSV, mapCSVRowToVaultItem, mapVaultItemToCSVRow } from '../utils/csv-utils.js';
 import { parseRemoteEnvelope, sameKdf, sealRemoteVault } from '../utils/vault-envelope.js';
 import { decryptPayload, decryptWithKey, encryptWithKey } from '../utils/crypto.js';
+import { mergeCsvItems } from './csv-merge.js';
 import { rekeyVault } from './master-password.js';
 import { getLocal } from '../utils/local-storage.js';
 
@@ -116,47 +117,8 @@ export class SyncService {
       return { added, updated, total: merged.length };
   }
 
-  // NOSONAR: The merge logic handles specific fields and soft deletes unique to the CSV import structure. Abstraction into a generic merge tool is out of scope.
   mergeCSV(localVault: any[], importedItems: any[]) {
-      // Clone to avoid mutating cachedVault directly before save
-      const merged = localVault.map((item: any) => ({ ...item })); // NOSONAR
-      let addedCount = 0;
-      let updatedCount = 0;
-
-      importedItems.forEach((newItem: any) => {
-          const existing = merged.find((i: any) => {
-              // Match by Type + Site (and Username for passwords)
-              if ((i.type || 'password') !== newItem.type) return false;
-              if (i.site !== newItem.site) return false;
-              if (newItem.type === 'note') return true;
-              return i.username === newItem.username;
-          });
-
-          if (existing) {
-              // A file never deletes: a tampered CSV marking rows "Deleted" must not erase the vault.
-              if (newItem.grouping === 'Deleted') return;
-              const isDifferent = existing.password !== newItem.password || existing.notes !== newItem.notes;
-              // Old deleted data lingering in the file is ignored; changed data restores the item.
-              if (existing.deletedAt ? !isDifferent : !isDifferent && existing.grouping === newItem.grouping) return;
-              if (existing.password && existing.password !== newItem.password) {
-                  // The replaced password stays recoverable from the item history.
-                  existing.history = [...(existing.history || []), { password: existing.password, timestamp: existing.updatedAt || new Date().toISOString() }];
-              }
-              existing.password = newItem.password;
-              existing.notes = newItem.notes;
-              existing.grouping = newItem.grouping;
-              existing.updatedAt = new Date().toISOString();
-              delete existing.deletedAt;
-              updatedCount++;
-          } else {
-              // Only add if not marked as deleted in CSV
-              if (newItem.grouping !== 'Deleted') {
-                  merged.push(newItem);
-                  addedCount++;
-              }
-          }
-      });
-      return { merged, added: addedCount, updated: updatedCount };
+    return mergeCsvItems(localVault, importedItems);
   }
 
   mergeVaults(local: any[], remote: any[]) {
