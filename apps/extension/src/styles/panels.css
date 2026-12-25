@@ -37,6 +37,9 @@
 .settings-label { font-weight: 550; }
 .settings-row .settings-hint { color: var(--muted); font-size: var(--step--1); }
 .settings-row > .icon:last-child { width: 16px; height: 16px; color: var(--faint); }
+.settings-choice { flex-wrap: wrap; cursor: default; }
+.settings-choice:hover { background: none; }
+.settings-choice .segmented { flex: 1 0 100%; }
 .settings-row.danger { color: var(--danger); }
 .settings-row.danger .settings-ico { color: var(--danger); background: rgb(255 107 122 / .1); box-shadow: inset 0 0 0 1px rgb(255 107 122 / .22); }
 .file-input { display: none; }

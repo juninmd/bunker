@@ -18,7 +18,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let lastActivity = 0;
 
 function touch() {
-  if (!vault.isUnlocked || Date.now() - lastActivity < 30000) return;
+  if (!vault.isUnlocked || Date.now() - lastActivity < 10000) return;
   lastActivity = Date.now();
   chrome.runtime.sendMessage({ type: 'ACTIVITY' }).catch(() => undefined);
 }

@@ -1,8 +1,8 @@
+import { AUTOLOCK_ALARM, restartAutoLock } from './services/auto-lock.js';
 import { clearClipboardNow, isClipboardAlarm, scheduleClipboardClear } from './services/clipboard-guard.js';
 import { dropPendingSave } from './services/pending-save.js';
 import { handlePageMessage } from './services/page-messages.js';
 
-const AUTOLOCK_MINUTES = 15;
 const SYNC_INTERVAL_MINUTES = 15;
 
 // Alarms initialization
@@ -11,7 +11,7 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
-  if (alarm.name === 'autoLock') {
+  if (alarm.name === AUTOLOCK_ALARM) {
     lockVault();
   } else if (isClipboardAlarm(alarm)) {
     clearClipboardNow().catch(e => console.error('Clipboard clear failed', e));
@@ -33,7 +33,7 @@ chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
 });
 
 function resetAutoLock() {
-  chrome.alarms.create('autoLock', { delayInMinutes: AUTOLOCK_MINUTES });
+  restartAutoLock().catch(e => console.error('Auto-lock alarm failed', e));
 }
 
 function lockVault() {

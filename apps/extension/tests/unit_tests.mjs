@@ -62,6 +62,8 @@ async function testCrypto() {
         await import('./test_pin.mjs');
         console.log('Running test_recovery.mjs...');
         await import('./test_recovery.mjs');
+        console.log('Running test_auto_lock.mjs...');
+        await import('./test_auto_lock.mjs');
         console.log('All tests passed! 🚀');
     } catch (e) {
         console.error('Test failed:', e);

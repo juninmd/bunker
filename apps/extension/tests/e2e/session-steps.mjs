@@ -70,6 +70,13 @@ export async function pinAndLock({ step, shot }, page) {
 }
 
 export async function autoLock({ step }, page, worker) {
+  await step('shorter auto-lock is applied and kept', async () => {
+    await page.getByRole('button', { name: 'Ajustes' }).click();
+    await page.getByRole('button', { name: '1 min', exact: true }).click();
+    await page.waitForSelector('.segmented button[aria-pressed="true"]:text-is("1 min")');
+    const left = await worker.evaluate(() => chrome.alarms.get('autoLock').then(a => a.scheduledTime - Date.now()));
+    expect(left > 0 && left <= 60000, `alarm set to ${left} ms`);
+  });
   await step('auto-lock closes an open popup', async () => {
     await worker.evaluate(() => chrome.storage.session.remove('sessionKey'));
     await page.waitForSelector('#view-lock:not([hidden])', { timeout: 5000 });

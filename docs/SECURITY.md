@@ -15,7 +15,7 @@ Data: 2026-09-19 (Firefox: 2026-09-27) · Escopo: `apps/extension` (Chrome MV3 e
 ## Controles verificados
 
 - Cofre local e remoto em AES-256-GCM com IV aleatório de 96 bits a cada cifragem; chave PBKDF2-SHA256 com 600.000 iterações.
-- A chave da sessão fica só em `chrome.storage.session`; bloqueio automático em 15 min, ao bloquear o computador e ao fechar o navegador.
+- A chave da sessão fica só em `chrome.storage.session`; bloqueio automático em 15 min (dá para reduzir a 5 ou 1 min; valor adulterado volta a 15), ao bloquear o computador e ao fechar o navegador.
 - Nenhum segredo em texto puro no perfil do Chrome depois de fechado (varredura byte a byte em UTF-8 e UTF-16).
 - Páginas recebem apenas os nomes de usuário do próprio site; a senha de um item só sai do service worker depois de um clique real, visível e não encoberto.
 - Mensagens de página exigem remetente da própria extensão, frame principal e origem https (ou loopback).
