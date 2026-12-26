@@ -1,6 +1,6 @@
-# DrivePass Desktop (Electron)
+# Bunker Desktop (Electron)
 
-Este é o aplicativo Desktop do DrivePass, construído com Electron para suportar Windows, macOS e Linux.
+Este é o app desktop do Bunker (antes chamado DrivePass), construído com Electron para suportar Windows, macOS e Linux.
 
 ## Arquitetura
 
@@ -13,7 +13,7 @@ O App Desktop visa replicar a funcionalidade da extensão do navegador, mas oper
 - `src/renderer/`: lógica da interface em TypeScript, uma responsabilidade por arquivo (CSV, modelo e busca, lista e detalhes, sincronização, cópia com limpeza em 30 s, toasts). São scripts clássicos (sem `import`/`export`) que compartilham o `namespace Bunker`, porque o sandbox do Electron não carrega módulos via `file://`.
 - `src/assets/`: ícone do app, logo e fontes Inter e JetBrains Mono embutidas (licenças OFL ao lado).
 - `scripts/copy-assets.js`: copia `index.html`, `styles/` e `assets/` para `dist/` (multiplataforma, no lugar do `cp`).
-- `dist/`: saída do `npm run build` (`tsc` + cópia dos estáticos); não é versionada.
+- `dist/`: saída do `pnpm run build` (`tsc` + cópia dos estáticos); não é versionada.
 
 Regras do monorepo: no máximo 150 linhas por arquivo, sem `any` no renderer e nenhuma dependência de `apps/extension` ou `apps/mobile`.
 
@@ -24,19 +24,19 @@ Para que a sincronização com o Google Drive funcione no App Desktop, você pre
 
 Execute o aplicativo com a variável de ambiente:
 ```bash
-GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com" npm start
+GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com" pnpm start
 ```
 
 ## Desenvolvimento
 
 1. Instalar dependências:
    ```bash
-   npm install
+   pnpm install
    ```
 
 2. Executar em modo de desenvolvimento:
    ```bash
-   npm start
+   pnpm start
    ```
 
 ## Roadmap Desktop

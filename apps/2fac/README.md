@@ -15,7 +15,7 @@ Códigos RFC 6238 gerados offline, backup em JSON e importação direta do Authy
 
 <br/>
 
-<img src=".github/assets/screenshots/grid.png" alt="Tela principal do 2FAC em tema escuro: grade de seis cartões de contas fictícias com o código mascarado e o contador de tempo" width="860" />
+<img src=".github/assets/screenshots/grid.png" alt="Tela principal do 2FAC em tema escuro: cartões de contas fictícias por categoria, com o código oculto e o contador de tempo" width="860" />
 
 </div>
 
