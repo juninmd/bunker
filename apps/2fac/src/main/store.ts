@@ -26,21 +26,25 @@ export const getSessionKey = (): Buffer | null => {
 
 export const createStore = (): Store => new Store();
 
-export const getTwoFAItems = (store: Store): TwoFAItem[] => {
-    if (store.has('encryptedVault')) {
-        if (!sessionKey) {
-            console.warn('Attempted to read encrypted vault without session key');
-            return []; // Or throw error
-        }
-        try {
-            const encryptedBackup = store.get('encryptedVault') as EncryptedBackup;
-            const decrypted = decryptDataWithKey(encryptedBackup, sessionKey);
-            return JSON.parse(decrypted) as TwoFAItem[];
-        } catch (error) {
-            console.error('Failed to decrypt vault:', error);
-            return [];
-        }
+const openVault = (store: Store, key: Buffer): TwoFAItem[] | null => {
+    try {
+        return JSON.parse(decryptDataWithKey(store.get('encryptedVault') as EncryptedBackup, key)) as TwoFAItem[];
+    } catch (error) {
+        console.error('Failed to decrypt vault:', error);
+        return null;
     }
+};
+
+/** Throws instead of reporting "no codes": an empty list would be saved over the vault by the next change. */
+const readEncryptedVault = (store: Store): TwoFAItem[] => {
+    if (!sessionKey) throw new Error('Vault is locked');
+    const items = openVault(store, sessionKey);
+    if (!items) throw new Error('Vault cannot be read with the current master password');
+    return items;
+};
+
+export const getTwoFAItems = (store: Store): TwoFAItem[] => {
+    if (store.has('encryptedVault')) return readEncryptedVault(store);
 
     // Fallback to plain text, and migrate if session key is present
     const items = (store.get('twoFAItems', []) as TwoFAItem[]);
@@ -58,15 +62,22 @@ const writeVault = (store: Store, items: TwoFAItem[], key: Buffer): void => {
 };
 
 export const setTwoFAItems = (store: Store, items: TwoFAItem[]): void => {
+    // Only a vault that opens may be replaced; throws when it is locked or unreadable.
+    if (store.has('encryptedVault')) readEncryptedVault(store);
     if (sessionKey) {
         writeVault(store, items, sessionKey);
     } else {
-        if (store.has('encryptedVault')) {
-            console.warn('Attempted to overwrite encrypted vault without session key. Operation aborted to prevent data loss.');
-            return;
-        }
         store.set('twoFAItems', items);
     }
+};
+
+/** Sets an unreadable vault aside, still encrypted, and starts an empty one. Never touches a vault that opens. */
+export const startNewVault = (store: Store): boolean => {
+    if (!sessionKey || !store.has('encryptedVault') || openVault(store, sessionKey)) return false;
+    const setAside = store.get('unreadableVaults', []) as unknown[];
+    store.set('unreadableVaults', [...setAside, { savedAt: new Date().toISOString(), vault: store.get('encryptedVault') }]);
+    writeVault(store, [], sessionKey);
+    return true;
 };
 
 /**
@@ -78,8 +89,7 @@ export const rekeyVault = (store: Store, newKey: Buffer): void => {
     let items: TwoFAItem[];
     if (store.has('encryptedVault')) {
         if (!sessionKey) throw new Error('Vault is locked: unlock it before changing the master password');
-        const encryptedBackup = store.get('encryptedVault') as EncryptedBackup;
-        items = JSON.parse(decryptDataWithKey(encryptedBackup, sessionKey)) as TwoFAItem[];
+        items = readEncryptedVault(store);
     } else {
         items = store.get('twoFAItems', []) as TwoFAItem[];
     }

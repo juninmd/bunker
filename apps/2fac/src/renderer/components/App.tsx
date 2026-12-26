@@ -11,6 +11,7 @@ import Settings from './Settings';
 import SidebarList from './SidebarList';
 import TokenDetail from './TokenDetail';
 import UpdateBanner from './UpdateBanner';
+import UnreadableVault from './UnreadableVault';
 import './App.css';
 
 // Wheel/touch/pointer cover trackpad scrolling and touchscreens, which fire no mousemove.
@@ -21,6 +22,7 @@ const App: React.FC = () => {
     const [items, setItems] = useState<TwoFAItem[]>([]);
     const [filteredItems, setFilteredItems] = useState<TwoFAItem[]>([]);
     const [loading, setLoading] = useState(true);
+    const [vaultUnreadable, setVaultUnreadable] = useState(false);
     const [isLocked, setIsLocked] = useState(true);
     const [askPassword, passwordDialog] = useAskPassword(isLocked);
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
@@ -219,8 +221,11 @@ const App: React.FC = () => {
         try {
             const loadedItems = await window.electron.get2FAItems();
             setItems(loadedItems);
+            setVaultUnreadable(false);
         } catch (error) {
             console.error('Failed to load items:', error);
+            setItems([]);
+            setVaultUnreadable(true);
         } finally {
             setLoading(false);
         }
@@ -233,6 +238,7 @@ const App: React.FC = () => {
             setItems(prev => [...prev, newItem]);
         } catch (error) {
             console.error('Failed to add item:', error);
+            toast({ title: 'A conta não foi salva', description: 'O cofre não abriu, então nada foi alterado.', tone: 'danger' });
         }
     };
 
@@ -540,6 +546,8 @@ const App: React.FC = () => {
                             <div className="loading">
                                 <Skeleton rows={5} media label="Carregando contas" />
                             </div>
+                        ) : vaultUnreadable ? (
+                            <UnreadableVault onStarted={loadItems} />
                         ) : items.length === 0 ? (
                             <EmptyState
                                 icon="🔐"

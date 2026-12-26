@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('electron', {
     lockApp: () => ipcRenderer.invoke('lock-app'),
     hasMasterPassword: () => ipcRenderer.invoke('has-master-password'),
     set2FAItems: (items: TwoFAItem[]) => ipcRenderer.invoke('set-2fa-items', items),
+    startNewVault: () => ipcRenderer.invoke('start-new-vault'),
     getSettings: () => ipcRenderer.invoke('get-settings'),
     setSettings: (settings: AppSettings) => ipcRenderer.invoke('set-settings', settings),
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),
