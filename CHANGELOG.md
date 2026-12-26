@@ -4,6 +4,23 @@ Todas as mudanças relevantes deste projeto serão documentadas aqui.
 
 O formato segue o padrão Keep a Changelog e versionamento semântico.
 
+## [1.1.0](https://github.com/juninmd/bunker/compare/v1.0.0...v1.1.0) (2026-12-26)
+
+
+### Features
+
+* **extension:** let people shorten the auto-lock to 5 or 1 minute ([#220](https://github.com/juninmd/bunker/issues/220)) ([2d5396f](https://github.com/juninmd/bunker/commit/2d5396ff2560d0d7003f2258011712950f33f612))
+
+
+### Bug Fixes
+
+* **2fac:** ask for the backup password in a dialog ([#216](https://github.com/juninmd/bunker/issues/216)) ([74f2b6b](https://github.com/juninmd/bunker/commit/74f2b6b13c2d7a44e01e8d205b4f61265d5eff65))
+* **2fac:** give the interface its spacing and active tab label back ([#215](https://github.com/juninmd/bunker/issues/215)) ([a23adf2](https://github.com/juninmd/bunker/commit/a23adf2e876182bce3892943fb0c8f83e71cbf96))
+* **2fac:** never overwrite a vault that does not open ([#214](https://github.com/juninmd/bunker/issues/214)) ([8cba9b5](https://github.com/juninmd/bunker/commit/8cba9b5899f66dc9e827b303486762eeccf57317))
+* **deps:** update vulnerable transitive packages ([#222](https://github.com/juninmd/bunker/issues/222)) ([59aff3c](https://github.com/juninmd/bunker/commit/59aff3c501aa61a357e3f0e4beb2e4dd19debcfa))
+* **extension:** keep every entry when importing a CSV ([#211](https://github.com/juninmd/bunker/issues/211)) ([4e098fe](https://github.com/juninmd/bunker/commit/4e098fe4beb72c71d084acd7c2ede949d22162b7))
+* **extension:** keep the previous password when a page login updates an item ([#212](https://github.com/juninmd/bunker/issues/212)) ([bcdc46c](https://github.com/juninmd/bunker/commit/bcdc46cabd74229472c44302d0838fa9b1e625c5))
+
 ## 1.0.0 (2026-12-24)
 
 
