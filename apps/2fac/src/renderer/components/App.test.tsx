@@ -10,6 +10,12 @@ const renderApp = () => render(
   </ToastProvider>
 );
 
+const answerPassword = async (password = 'backup-password') => {
+  const dialog = await screen.findByRole('dialog');
+  dialog.querySelectorAll('input').forEach(input => fireEvent.change(input, { target: { value: password } }));
+  fireEvent.submit(dialog.querySelector('form')!);
+};
+
 // Mock utils
 jest.mock('../utils/arrayUtils', () => ({
   reorder: jest.fn().mockImplementation((list) => list),
@@ -385,9 +391,9 @@ describe('App', () => {
       jest.useRealTimers();
   });
 
-  it('handles failed export', async () => {      mockExport2FA.mockRejectedValue(new Error('Export failed'));
+  it('handles failed export', async () => {
+      mockExport2FA.mockRejectedValue(new Error('Export failed'));
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-      const promptSpy = jest.spyOn(window, 'prompt').mockReturnValue('master-password');
 
       renderApp();
       fireEvent.click(screen.getByText('Unlock'));
@@ -395,16 +401,17 @@ describe('App', () => {
 
       fireEvent.click(screen.getByLabelText('Configurações'));
       fireEvent.click(screen.getByText('📥 Exportar JSON'));
+      await answerPassword();
 
       await waitFor(() => {
           expect(screen.getByText('Erro ao exportar')).toBeInTheDocument();
           expect(consoleSpy).toHaveBeenCalled();
       });
       consoleSpy.mockRestore();
-      promptSpy.mockRestore();
   });
 
-  it('handles failed import', async () => {      mockImport2FA.mockRejectedValue(new Error('Import failed'));
+  it('handles failed import', async () => {
+      mockImport2FA.mockRejectedValue(new Error('Import failed'));
       const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       renderApp();
@@ -421,7 +428,8 @@ describe('App', () => {
       consoleSpy.mockRestore();
   });
 
-    it('handles authy import success', async () => {        mockImportAuthy.mockResolvedValue({ success: true, count: 10 });
+    it('handles authy import success', async () => {
+        mockImportAuthy.mockResolvedValue({ success: true, count: 10 });
 
         renderApp();
         fireEvent.click(screen.getByText('Unlock'));
@@ -436,7 +444,8 @@ describe('App', () => {
         });
     });
 
-    it('handles authy import failure', async () => {        mockImportAuthy.mockResolvedValue({ success: false, error: 'File invalid' });
+    it('handles authy import failure', async () => {
+        mockImportAuthy.mockResolvedValue({ success: false, error: 'File invalid' });
 
         renderApp();
         fireEvent.click(screen.getByText('Unlock'));
@@ -450,7 +459,8 @@ describe('App', () => {
         });
     });
 
-    it('handles authy import exception', async () => {        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    it('handles authy import exception', async () => {
+        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         mockImportAuthy.mockRejectedValue(new Error('Crash'));
 
         renderApp();
@@ -511,7 +521,7 @@ describe('App', () => {
     });
 
     it('handles encrypted export failure', async () => {
-        window.prompt = jest.fn().mockReturnValue('password');        mockExport2FAEncrypted.mockResolvedValue({ success: false, error: 'Crypt Error' });
+        mockExport2FAEncrypted.mockResolvedValue({ success: false, error: 'Crypt Error' });
 
         renderApp();
         fireEvent.click(screen.getByText('Unlock'));
@@ -519,6 +529,7 @@ describe('App', () => {
 
         fireEvent.click(screen.getByLabelText('Configurações'));
         fireEvent.click(screen.getByText('🔒 Exportar Backup'));
+        await answerPassword();
 
         await waitFor(() => {
             expect(screen.getByText('Crypt Error')).toBeInTheDocument();
@@ -526,7 +537,7 @@ describe('App', () => {
     });
 
     it('handles encrypted export exception', async () => {
-        window.prompt = jest.fn().mockReturnValue('password');        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         mockExport2FAEncrypted.mockRejectedValue(new Error('Export Crash'));
 
         renderApp();
@@ -535,6 +546,7 @@ describe('App', () => {
 
         fireEvent.click(screen.getByLabelText('Configurações'));
         fireEvent.click(screen.getByText('🔒 Exportar Backup'));
+        await answerPassword();
 
         await waitFor(() => {
             expect(screen.getByText('Erro ao exportar')).toBeInTheDocument();
@@ -543,7 +555,7 @@ describe('App', () => {
     });
 
     it('handles encrypted import failure', async () => {
-        window.prompt = jest.fn().mockReturnValue('password');        mockImport2FAEncrypted.mockResolvedValue({ success: false, error: 'Crypt Error' });
+        mockImport2FAEncrypted.mockResolvedValue({ success: false, error: 'Crypt Error' });
 
         renderApp();
         fireEvent.click(screen.getByText('Unlock'));
@@ -551,6 +563,7 @@ describe('App', () => {
 
         fireEvent.click(screen.getByLabelText('Configurações'));
         fireEvent.click(screen.getByText('🔓 Restaurar Backup'));
+        await answerPassword();
 
         await waitFor(() => {
             expect(screen.getByText('Crypt Error')).toBeInTheDocument();
@@ -558,7 +571,7 @@ describe('App', () => {
     });
 
     it('handles encrypted import exception', async () => {
-        window.prompt = jest.fn().mockReturnValue('password');        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         mockImport2FAEncrypted.mockRejectedValue(new Error('Import Crash'));
 
         renderApp();
@@ -567,6 +580,7 @@ describe('App', () => {
 
         fireEvent.click(screen.getByLabelText('Configurações'));
         fireEvent.click(screen.getByText('🔓 Restaurar Backup'));
+        await answerPassword();
 
         await waitFor(() => {
             expect(screen.getByText('Erro ao importar')).toBeInTheDocument();

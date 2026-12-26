@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { Badge, Button, EmptyState, SearchField, Skeleton, Tooltip, useToast } from '@juninmd/sonido';
 import { reorder } from '../utils/arrayUtils';
+import { useAskPassword } from '../hooks/useAskPassword';
 import { TwoFAItem, AppSettings } from '../types';
 import ItemList from './ItemList';
 import AddItemForm from './AddItemForm';
@@ -21,6 +22,7 @@ const App: React.FC = () => {
     const [filteredItems, setFilteredItems] = useState<TwoFAItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [isLocked, setIsLocked] = useState(true);
+    const [askPassword, passwordDialog] = useAskPassword(isLocked);
     const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
     const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -294,7 +296,11 @@ const App: React.FC = () => {
     };
 
     const handleExport = async () => {
-        const password = prompt("Digite a senha mestra para exportar em texto puro:");
+        const password = await askPassword({
+            title: 'Exportar em texto puro',
+            description: 'Digite a senha mestra. O arquivo terá todos os seus segredos legíveis: use só para migrar e apague depois.',
+            confirmLabel: 'Exportar',
+        });
         if (!password) return;
         try {
             const result = await window.electron.export2FA(password);
@@ -310,7 +316,12 @@ const App: React.FC = () => {
     };
 
     const handleExportEncrypted = async () => {
-        const password = prompt("Digite uma senha para criptografar o backup:");
+        const password = await askPassword({
+            title: 'Senha do backup',
+            description: 'Escolha a senha que vai abrir este arquivo. Sem ela, o backup não pode ser restaurado.',
+            confirmLabel: 'Exportar backup',
+            isNew: true,
+        });
         if (!password) return;
 
         try {
@@ -340,7 +351,11 @@ const App: React.FC = () => {
     };
 
     const handleImportEncrypted = async () => {
-        const password = prompt("Digite a senha do backup:");
+        const password = await askPassword({
+            title: 'Restaurar backup',
+            description: 'Digite a senha usada quando o backup foi criado. Você escolhe o arquivo em seguida.',
+            confirmLabel: 'Escolher arquivo',
+        });
         if (!password) return;
 
         try {
@@ -446,6 +461,7 @@ const App: React.FC = () => {
                 </div>
             </header>
 
+            {passwordDialog}
             <UpdateBanner />
 
             <div className="app-content">
