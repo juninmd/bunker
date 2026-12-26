@@ -13,8 +13,10 @@ export const FIXTURES = join(here, 'fixtures');
 // Serves the fixture login page on loopback, the only plain-http origin autofill accepts.
 export function startSite() {
   const html = readFileSync(join(FIXTURES, 'login.html'));
+  const spa = readFileSync(join(FIXTURES, 'spa-login.html'));
   const server = createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    if (req.url?.startsWith('/spa')) return res.end(spa);
     res.end(req.url?.startsWith('/done') ? '<h1>Signed in</h1>' : html);
   });
   return new Promise(ok => server.listen(0, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}/` })));

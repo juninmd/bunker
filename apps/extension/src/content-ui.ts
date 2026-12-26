@@ -44,10 +44,8 @@ function genuineClick(event: MouseEvent, target: HTMLElement): boolean {
   return !!hit && target.contains(hit);
 }
 
-// One positioned button per password field; follows the field on scroll and resize.
-function attachFieldIcon(passInput: HTMLInputElement, locked: boolean, onClick: (icon: HTMLElement) => void) {
-  if (passInput.dataset.bunkerpassInjected) return;
-  passInput.dataset.bunkerpassInjected = 'true';
+// One button per password field; content-fields.ts decides when it exists and where it goes.
+function drawFieldIcon(locked: boolean, onClick: (icon: HTMLElement) => void): HTMLElement {
   const icon = document.createElement('button');
   icon.type = 'button';
   icon.className = locked ? 'bunkerpass-icon bunkerpass-locked' : 'bunkerpass-icon';
@@ -58,21 +56,19 @@ function attachFieldIcon(passInput: HTMLInputElement, locked: boolean, onClick: 
     box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);`;
   icon.append(lockGlyph(locked ? BP_THEME.muted : BP_THEME.accent));
   document.body.appendChild(icon);
-
-  const position = () => {
-    const rect = passInput.getBoundingClientRect();
-    icon.style.display = rect.width && rect.height ? 'flex' : 'none';
-    icon.style.top = `${rect.top + window.scrollY + (rect.height - BP_ICON) / 2}px`;
-    icon.style.left = `${rect.right + window.scrollX - BP_ICON - 6}px`;
-  };
-  position();
-  window.addEventListener('resize', position);
-  document.addEventListener('scroll', position, true);
   icon.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
     if (genuineClick(event, icon)) onClick(icon);
   });
+  return icon;
+}
+
+function placeFieldIcon(icon: HTMLElement, passInput: HTMLInputElement) {
+  const rect = passInput.getBoundingClientRect();
+  icon.style.display = rect.width && rect.height ? 'flex' : 'none';
+  icon.style.top = `${rect.top + window.scrollY + (rect.height - BP_ICON) / 2}px`;
+  icon.style.left = `${rect.right + window.scrollX - BP_ICON - 6}px`;
 }
 
 function pickerItem(cred: { username?: string }, onPick: () => void): HTMLButtonElement {
