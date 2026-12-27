@@ -10,13 +10,10 @@ async function init() {
   }
   promptPendingSave();
 
-  try {
-    const response = await chrome.runtime.sendMessage({ type: 'LIST_ACCOUNTS' });
-    if (response?.accounts?.length) injectIcons(response.accounts);
-    else if (response?.error === 'LOCKED') injectLockedIcon();
-  } catch {
-    // No worker, no autofill; the page keeps working.
-  }
+  watchFields();
+  await refreshAccounts();
+  // The vault opens in the popup; closing it gives the focus back to the page.
+  window.addEventListener('focus', () => { if (vaultLocked) refreshAccounts(); });
 
   // Inject WebAuthn Interceptor (Passkeys Phase 4 Scaffolding)
   injectPasskeyInterceptor();
@@ -42,22 +39,31 @@ function blockPage() {
   document.body.replaceChildren(box);
 }
 
-function passwordFields(): HTMLInputElement[] {
-  return Array.from(document.querySelectorAll<HTMLInputElement>('input[type="password"]'));
+let vaultLocked = false;
+
+async function refreshAccounts() {
+  try {
+    const response = await chrome.runtime.sendMessage({ type: 'LIST_ACCOUNTS' });
+    if (response?.error === 'LOCKED') return showLocked();
+    vaultLocked = false;
+    const accounts = response?.accounts || [];
+    setFieldIcons(accounts.length ? passInput => drawFieldIcon(false, icon =>
+      showPicker(icon, accounts, index => fillAccount(passInput, accounts[index].ref))) : null);
+  } catch {
+    // No worker, no autofill; the page keeps working.
+  }
 }
 
-function injectIcons(accounts) {
-  passwordFields().forEach(passInput => attachFieldIcon(passInput, false, icon =>
-    showPicker(icon, accounts, index => fillAccount(passInput, accounts[index].ref))));
-}
-
-function injectLockedIcon() {
-  passwordFields().forEach(passInput => attachFieldIcon(passInput, true, () =>
+function showLocked() {
+  if (vaultLocked) return;
+  vaultLocked = true;
+  setFieldIcons(() => drawFieldIcon(true, () =>
     alert('Cofre bloqueado. Abra a extensão Bunker para desbloquear.')));
 }
 
 async function fillAccount(passInput, ref) {
   const cred = await chrome.runtime.sendMessage({ type: 'FILL_CREDENTIAL', ref });
+  if (cred?.error === 'LOCKED') return showLocked();
   if (!cred || cred.error) return;
   const userInput = findUsernameInput(passInput);
   if (userInput) {
@@ -137,7 +143,6 @@ function dispatchEvents(element) {
   element.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-// Run on load
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
 } else {

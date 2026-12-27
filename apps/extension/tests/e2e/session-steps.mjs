@@ -29,6 +29,17 @@ export async function autofill({ step, shot }, context, siteUrl) {
     expect(await page.inputValue('#pass') === 'Acme-Pa55!phrase', 'password not filled');
     await shot(page, '12-autofill-preenchido.png');
   });
+  await step('a login form created after load gets one icon', async () => {
+    await page.goto(new URL('spa', siteUrl).href);
+    const icons = page.locator('.bunkerpass-icon');
+    for (let round = 0; round < 3; round++) {
+      await page.click('#open');
+      await icons.first().waitFor({ timeout: 8000 });
+      expect(await icons.count() === 1, 'expected exactly one icon');
+      await page.click('#close');
+      await icons.first().waitFor({ state: 'detached', timeout: 8000 });
+    }
+  });
   await step('new password on submit is offered for saving', async () => {
     await page.goto(siteUrl);
     await page.fill('#user', 'new@acme.test');

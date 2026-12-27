@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>Acme app</title>
+    <style>body{font:15px system-ui;background:#f4f6f8;color:#1b2333;margin:0}header{display:flex;align-items:center;gap:12px;padding:16px 28px;background:#fff;box-shadow:0 1px 3px #0002}header h1{font-size:18px;margin:0 auto 0 0}main{padding:28px}#login{position:fixed;inset:0;display:grid;place-items:center;background:#0f172a80}#login div{background:#fff;padding:28px;border-radius:12px}form{width:300px;display:flex;flex-direction:column;gap:10px}form h2{margin:0}input{padding:10px;border:1px solid #ccd;border-radius:8px}button{padding:10px 16px;border:0;border-radius:8px;background:#2451b7;color:#fff}#close{background:#5b6478}</style>
+  </head>
+  <body>
+    <header><h1>Acme</h1><button id="open" type="button">Sign in</button></header>
+    <main>Welcome to Acme. The login form is only created when Sign in is clicked, as single-page apps do.</main>
+    <script>
+      const markup = `<form><h2>Acme</h2>
+        <label for="user">E-mail</label><input id="user" name="user" type="email" autocomplete="username" />
+        <label for="pass">Password</label><input id="pass" name="pass" type="password" autocomplete="current-password" />
+        <button type="submit">Sign in</button><button id="close" type="button">Cancel</button></form>`;
+      document.getElementById('open').addEventListener('click', () => {
+        const dialog = document.createElement('div');
+        dialog.id = 'login';
+        dialog.innerHTML = `<div>${markup}</div>`;
+        document.body.append(dialog);
+        document.getElementById('close').addEventListener('click', () => dialog.remove());
+      });
+    </script>
+  </body>
+</html>
